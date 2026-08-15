@@ -1,0 +1,731 @@
+<title>From SAP Data to Enterprise Intelligence</title>
+<style>
+  :root{
+    --paper:#FFFFFF;
+    --navy:#0B2341;
+    --navy-80:#20385A;
+    --slate:#5B6B7D;
+    --slate-30:#9AA7B5;
+    --panel:#F3F5F8;
+    --panel-2:#EAEEF3;
+    --line:#E3E8EE;
+    --line-strong:#CDD6E0;
+    --stage:#DfE4EA;
+    /* semantic metals — muted, subordinate to navy */
+    --bronze:#9C7A4E; --bronze-bg:#F4EFE7;
+    --silver:#7F8B98; --silver-bg:#EDF0F3;
+    --gold:#B0913F;  --gold-bg:#F4EEDD;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    --serif:Georgia,"Times New Roman",serif;
+  }
+  @media (prefers-color-scheme: dark){ :root{ --stage:#0A1626; } }
+  :root[data-theme="dark"]{ --stage:#0A1626; }
+  :root[data-theme="light"]{ --stage:#DfE4EA; }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--stage);
+    font-family:var(--sans);
+    color:var(--navy);
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+
+  /* ---------- Stage / deck sizing ---------- */
+  .stage{position:fixed;inset:0;display:grid;place-items:center;}
+  .deck{
+    position:relative;
+    width:min(95vw, 168.9vh);
+    aspect-ratio:16/9;
+    background:var(--paper);
+    box-shadow:0 24px 70px rgba(9,20,38,.32), 0 2px 8px rgba(9,20,38,.14);
+    container-type:size;
+    overflow:hidden;
+  }
+
+  /* ---------- Slide base ---------- */
+  .slide{
+    position:absolute;inset:0;
+    padding:6cqh 6.4cqw 5cqh;
+    display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;
+    transform:translateX(2.2cqw);
+    transition:opacity .5s ease, transform .5s ease, visibility .5s;
+    background:var(--paper);
+  }
+  .slide.active{opacity:1;visibility:visible;transform:none;}
+  @media (prefers-reduced-motion:reduce){
+    .slide{transition:opacity .001s;transform:none;}
+  }
+
+  /* ---------- Shared type ---------- */
+  .eyebrow{
+    font-size:1.15cqw;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--slate);font-weight:600;
+    display:flex;align-items:center;gap:1.1cqw;
+  }
+  .eyebrow::before{content:"";width:2.6cqw;height:2px;background:var(--navy);display:inline-block;}
+  h1.title{
+    font-size:3.7cqw;line-height:1.06;font-weight:700;letter-spacing:-.01em;
+    margin:2cqh 0 0;max-width:82%;text-wrap:balance;color:var(--navy);
+  }
+  .body{flex:1;display:flex;min-height:0;}
+  .takeaway{
+    margin-top:auto;display:flex;align-items:center;gap:1.4cqw;
+    border-top:1px solid var(--line);padding-top:2.4cqh;
+  }
+  .takeaway .k{
+    font-size:.95cqw;letter-spacing:.28em;text-transform:uppercase;color:var(--slate-30);font-weight:700;
+    white-space:nowrap;
+  }
+  .takeaway .v{font-size:1.55cqw;font-weight:600;color:var(--navy);line-height:1.25;}
+  .takeaway .v em{font-style:normal;color:var(--slate);font-weight:500;}
+
+  /* ---------- Reusable diagram atoms ---------- */
+  .node{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:1.9cqh 1.8cqw;text-align:center;
+  }
+  .node.solid{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .node .nt{font-size:1.7cqw;font-weight:700;line-height:1.1;}
+  .node .ns{font-size:1.12cqw;color:var(--slate);margin-top:.5cqh;line-height:1.3;}
+  .node.solid .ns{color:#B9C6D6;}
+  .chev{display:grid;place-items:center;color:var(--slate-30);}
+  .chev svg{width:2.6cqw;height:2.6cqw;}
+  .chev.h svg{transform:rotate(-90deg);}
+  .ico{width:2.6cqw;height:2.6cqw;stroke:var(--navy);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .ico.sm{width:2.1cqw;height:2.1cqw;}
+
+  /* ---------- Navigation chrome ---------- */
+  .progress{position:absolute;top:0;left:0;height:3px;background:var(--navy);z-index:20;transition:width .5s ease;}
+  .pager{
+    position:absolute;right:6.4cqw;bottom:5cqh;z-index:20;
+    font-size:1.05cqw;color:var(--slate);font-weight:600;letter-spacing:.06em;
+    font-variant-numeric:tabular-nums;
+  }
+  .pager b{color:var(--navy);}
+  .brandmark{
+    position:absolute;left:6.4cqw;bottom:5cqh;z-index:20;
+    font-size:.95cqw;letter-spacing:.22em;text-transform:uppercase;color:var(--slate-30);font-weight:700;
+  }
+  .nav-ui{
+    position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:14px;z-index:50;
+    background:rgba(11,35,65,.9);backdrop-filter:blur(6px);
+    padding:8px 14px;border-radius:999px;color:#fff;
+    box-shadow:0 8px 24px rgba(9,20,38,.35);
+    opacity:.28;transition:opacity .3s;
+  }
+  .nav-ui:hover{opacity:1;}
+  .nav-ui button{
+    background:none;border:none;color:#fff;cursor:pointer;font-size:16px;
+    width:26px;height:26px;border-radius:50%;display:grid;place-items:center;padding:0;
+  }
+  .nav-ui button:hover{background:rgba(255,255,255,.16);}
+  .nav-ui button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+  .dots{display:flex;gap:7px;align-items:center;}
+  .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.32);border:none;padding:0;cursor:pointer;transition:all .25s;}
+  .dot.on{background:#fff;transform:scale(1.35);}
+  .dot.sep{margin-left:5px;}
+  .count{font-size:12px;letter-spacing:.08em;font-variant-numeric:tabular-nums;min-width:44px;text-align:center;}
+
+  /* ---------- Slide 1: hub ---------- */
+  .hub{position:relative;width:100%;display:grid;place-items:center;}
+  .hub-core{
+    width:26cqw;background:var(--navy);color:#fff;border-radius:14px;
+    padding:3cqh 2cqw;text-align:center;box-shadow:0 14px 40px rgba(11,35,65,.28);
+  }
+  .hub-core .hc-t{font-size:2.6cqw;font-weight:700;line-height:1.05;}
+  .hub-core .hc-s{font-size:1.15cqw;color:#AEBFD3;letter-spacing:.22em;text-transform:uppercase;margin-top:1cqh;font-weight:600;}
+  .satellites{
+    position:absolute;inset:0;pointer-events:none;
+  }
+  .sat{
+    position:absolute;display:flex;flex-direction:column;align-items:center;gap:.7cqh;
+    background:var(--paper);border:1px solid var(--line);border-radius:10px;
+    padding:1.5cqh 1.6cqw;min-width:11cqw;box-shadow:0 6px 18px rgba(9,20,38,.06);
+  }
+  .sat span{font-size:1.4cqw;font-weight:600;}
+  .sat.tl{top:6%;left:9%;} .sat.tr{top:6%;right:9%;}
+  .sat.bl{bottom:6%;left:9%;} .sat.br{bottom:6%;right:9%;}
+
+  /* ---------- Slide 2 & 9: two-column contrast ---------- */
+  .split{display:grid;grid-template-columns:1fr auto 1fr;gap:2.6cqw;width:100%;align-items:stretch;}
+  .col{border:1px solid var(--line);border-radius:12px;padding:2.6cqh 2cqw;display:flex;flex-direction:column;}
+  .col.dark{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .col.soft{background:var(--panel);}
+  .col-h{font-size:1.9cqw;font-weight:700;margin-bottom:.4cqh;}
+  .col-sub{font-size:1.05cqw;letter-spacing:.2em;text-transform:uppercase;color:var(--slate);font-weight:600;margin-bottom:2cqh;}
+  .col.dark .col-sub{color:#9DB0C6;}
+  .col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.5cqh;}
+  .col li{font-size:1.4cqw;display:flex;gap:1cqw;align-items:center;line-height:1.25;}
+  .col li::before{content:"";width:.7cqw;height:.7cqw;border-radius:50%;background:var(--navy);flex:none;}
+  .col.dark li::before{background:#7FA0C8;}
+  .vs{display:grid;place-items:center;}
+  .vs span{
+    width:4cqw;height:4cqw;border-radius:50%;background:var(--paper);border:1px solid var(--line-strong);
+    display:grid;place-items:center;font-size:1.3cqw;font-weight:700;color:var(--slate);
+  }
+  .banner{
+    margin-top:2.6cqh;background:var(--panel);border-left:4px solid var(--navy);border-radius:6px;
+    padding:1.8cqh 2cqw;font-size:1.55cqw;font-weight:600;color:var(--navy);
+  }
+  .banner em{font-style:normal;color:var(--slate);font-weight:500;}
+
+  /* ---------- Slide 3: vertical flow + benefits ---------- */
+  .two{display:grid;grid-template-columns:.92fr 1.08fr;gap:4cqw;width:100%;align-items:center;}
+  .vflow{display:flex;flex-direction:column;align-items:stretch;gap:1.4cqh;}
+  .vflow .node{width:100%;}
+  .benefits{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqh 1.8cqw;}
+  .benefit{display:flex;gap:1.2cqw;align-items:flex-start;}
+  .benefit .bt{font-size:1.5cqw;font-weight:600;line-height:1.2;}
+  .benefit .badge{
+    width:3.4cqw;height:3.4cqw;border-radius:9px;background:var(--panel);border:1px solid var(--line);
+    display:grid;place-items:center;flex:none;
+  }
+
+  /* ---------- Slide 4: lake vs lakehouse ---------- */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw;width:100%;}
+  .card{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+  .card .cap{padding:2cqh 2cqw 0;}
+  .card .tag{font-size:1cqw;letter-spacing:.22em;text-transform:uppercase;color:var(--slate);font-weight:700;}
+  .card .cbig{font-size:2.1cqw;font-weight:700;margin-top:.6cqh;}
+  .card ul{list-style:none;margin:1.6cqh 0 0;padding:0 2cqw 2.2cqh;display:flex;flex-direction:column;gap:1.25cqh;}
+  .card li{font-size:1.32cqw;display:flex;gap:.9cqw;align-items:center;color:var(--navy);}
+  .card li svg{width:1.7cqw;height:1.7cqw;flex:none;stroke:var(--slate);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .card.hero{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .card.hero .tag{color:#8FA6C2;}
+  .card.hero li{color:#EAF0F7;} .card.hero li svg{stroke:#7FA0C8;}
+
+  /* ---------- Slide 5: hero architecture ---------- */
+  .arch{display:flex;flex-direction:column;align-items:center;gap:1.1cqh;width:100%;}
+  .arch .node{width:30cqw;}
+  .lakebox{
+    width:64cqw;border:2px solid var(--navy);border-radius:14px;background:var(--panel);
+    padding:2.2cqh 2.4cqw 2cqh;position:relative;box-shadow:0 12px 30px rgba(11,35,65,.12);
+  }
+  .lakebox .lh{
+    position:absolute;top:-1.35cqh;left:2.4cqw;background:var(--navy);color:#fff;
+    font-size:1cqw;letter-spacing:.24em;text-transform:uppercase;font-weight:700;
+    padding:.5cqh 1.2cqw;border-radius:6px;
+  }
+  .medallion{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:.4cqw;margin-top:.6cqh;}
+  .med{background:var(--paper);border:1px solid var(--line-strong);border-radius:9px;padding:1.5cqh 1cqw;text-align:center;}
+  .med .mt{font-size:1.5cqw;font-weight:700;}
+  .med .ms{font-size:1cqw;color:var(--slate);margin-top:.3cqh;}
+  .svc{display:flex;justify-content:center;gap:.8cqw;margin-top:1.6cqh;flex-wrap:wrap;}
+  .chip{
+    font-size:.95cqw;color:var(--slate);border:1px solid var(--line);background:var(--paper);
+    border-radius:999px;padding:.55cqh 1.1cqw;letter-spacing:.05em;font-weight:600;
+  }
+  .svc-under{display:flex;justify-content:center;gap:.8cqw;margin-top:.9cqh;}
+
+  /* ---------- Slide 6: 3-step journey ---------- */
+  .steps{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:1.4cqw;width:100%;}
+  .step{border:1px solid var(--line);border-radius:12px;padding:2.6cqh 1.8cqw;display:flex;flex-direction:column;gap:1.3cqh;background:var(--paper);}
+  .step .num{font-size:1.1cqw;letter-spacing:.2em;color:var(--slate-30);font-weight:800;}
+  .step .sico{width:4cqw;height:4cqw;border-radius:10px;background:var(--navy);display:grid;place-items:center;}
+  .step .sico svg{width:2.2cqw;height:2.2cqw;stroke:#fff;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .step .st{font-size:1.8cqw;font-weight:700;}
+  .step .sd{font-size:1.25cqw;color:var(--slate);line-height:1.35;}
+
+  /* ---------- Slide 7: medallion vertical ---------- */
+  .med-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:1cqw;width:100%;}
+  .mcard{border:1px solid var(--line);border-top-width:5px;border-radius:12px;padding:2.6cqh 1.8cqw;text-align:center;background:var(--paper);min-height:0;}
+  .mcard .mlabel{font-size:1cqw;letter-spacing:.24em;text-transform:uppercase;font-weight:800;}
+  .mcard .mbig{font-size:2.3cqw;font-weight:700;margin:.7cqh 0 .3cqh;}
+  .mcard .mdesc{font-size:1.3cqw;color:var(--slate);}
+  .mcard.b{border-top-color:var(--bronze);} .mcard.b .mlabel{color:var(--bronze);}
+  .mcard.s{border-top-color:var(--silver);} .mcard.s .mlabel{color:var(--silver);}
+  .mcard.g{border-top-color:var(--gold);}   .mcard.g .mlabel{color:var(--gold);}
+  .strip{margin-top:2.6cqh;text-align:center;font-size:2cqw;font-weight:700;color:var(--navy);letter-spacing:.02em;}
+  .strip b{color:var(--slate-30);font-weight:700;margin:0 .6cqw;}
+
+  /* ---------- Slide 8: end state ---------- */
+  .end{display:grid;grid-template-columns:1.15fr .85fr;gap:3.4cqw;width:100%;align-items:center;}
+  .platform{
+    background:var(--navy);color:#fff;border-radius:16px;padding:3cqh 2.4cqw;text-align:center;
+    box-shadow:0 16px 44px rgba(11,35,65,.26);
+  }
+  .platform .pt{font-size:1.05cqw;letter-spacing:.26em;text-transform:uppercase;color:#8FA6C2;font-weight:700;}
+  .platform .pb{font-size:2.5cqw;font-weight:700;line-height:1.05;margin:.8cqh 0 2cqh;}
+  .caps{display:grid;grid-template-columns:1fr 1fr;gap:1cqh 1cqw;}
+  .cap-pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:1cqh .6cqw;font-size:1.12cqw;font-weight:600;}
+  .end .vflow .node{width:100%;}
+
+  /* ---------- Slide 10: big picture ---------- */
+  .bp{display:flex;flex-direction:column;gap:2.4cqh;width:100%;}
+  .bp-row{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:1.2cqw;}
+  .bp-card{border:1px solid var(--line);border-radius:12px;padding:2.2cqh 1.6cqw;text-align:center;background:var(--paper);}
+  .bp-card.solid{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .bp-card .bt{font-size:1.9cqw;font-weight:700;}
+  .bp-card .bs{font-size:1.2cqw;color:var(--slate);margin-top:.6cqh;}
+  .bp-card.solid .bs{color:#AEBFD3;}
+  .quote{
+    font-family:var(--serif);font-size:2.7cqw;line-height:1.22;color:var(--navy);
+    text-align:center;max-width:86%;margin:0 auto;text-wrap:balance;
+  }
+  .quote em{font-style:italic;color:var(--slate);}
+  .signoff{text-align:center;font-size:1.25cqw;letter-spacing:.24em;text-transform:uppercase;color:var(--slate-30);font-weight:700;}
+
+  /* ---------- Cover ---------- */
+  .cover{justify-content:center;background:var(--navy);}
+  .cover .k{font-size:1.15cqw;letter-spacing:.4em;text-transform:uppercase;color:#7FA0C8;font-weight:700;}
+  .cover h1{font-size:5.4cqw;line-height:1.02;font-weight:700;color:#fff;margin:2.4cqh 0 1.6cqh;letter-spacing:-.015em;max-width:80%;text-wrap:balance;}
+  .cover .sub{font-size:2cqw;color:#B9C6D6;font-weight:400;max-width:58%;line-height:1.3;}
+  .cover .rule{width:9cqw;height:3px;background:#7FA0C8;margin:0 0 3cqh;}
+  .cover .meta{margin-top:5cqh;display:flex;gap:2.6cqw;color:#C6D2E0;font-size:1.15cqw;font-weight:600;letter-spacing:.02em;max-width:70%;}
+  .cover .meta .lab{color:#607b9c;font-size:.85cqw;letter-spacing:.2em;text-transform:uppercase;margin-bottom:.5cqh;display:block;font-weight:700;}
+
+  /* ---------- Appendix ---------- */
+  .appendix{padding:5cqh 5cqw 4cqh;}
+  .appendix h1.title{font-size:3cqw;margin-top:1.4cqh;}
+  .layers{display:grid;grid-template-columns:repeat(5,1fr);gap:1cqw;width:100%;margin-top:2cqh;align-items:start;}
+  .layer{display:flex;flex-direction:column;gap:.8cqh;}
+  .layer .lh2{font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--slate);font-weight:800;text-align:center;padding-bottom:.6cqh;border-bottom:1px solid var(--line);}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:.9cqh .8cqw;font-size:1.02cqw;font-weight:600;text-align:center;line-height:1.15;}
+  .box.nv{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .box .sub{display:block;font-size:.8cqw;color:var(--slate);font-weight:500;margin-top:.2cqh;}
+  .box.nv .sub{color:#AEBFD3;}
+  .gov{margin-top:1.8cqh;border:1px dashed var(--line-strong);border-radius:9px;padding:1.3cqh 1.4cqw;display:flex;flex-wrap:wrap;gap:.7cqw;align-items:center;}
+  .gov .glab{font-size:.9cqw;letter-spacing:.18em;text-transform:uppercase;color:var(--slate);font-weight:800;margin-right:.6cqw;}
+  .gov .gchip{font-size:.92cqw;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.5cqh .95cqw;color:var(--navy);font-weight:600;}
+  .note{margin-top:1.4cqh;font-size:1.02cqw;color:var(--slate);font-style:italic;}
+</style>
+
+<div class="stage">
+  <div class="deck" id="deck">
+    <div class="progress" id="progress"></div>
+
+    <!-- ===================== COVER ===================== -->
+    <section class="slide cover active">
+      <div class="k">Enterprise Data Strategy</div>
+      <h1>From SAP Data to<br>Enterprise Intelligence</h1>
+      <div class="rule"></div>
+      <div class="sub">Building an AWS Data Lakehouse around SAP&nbsp;S/4HANA</div>
+      <div class="meta">
+        <div><div class="lab">Core Idea</div>SAP stays the system of record</div>
+        <div><div class="lab">The Build</div>An enterprise data foundation for Analytics &amp; AI</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 1 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">Where we are today</div>
+      <h1 class="title">SAP S/4HANA Runs the Business</h1>
+      <div class="body">
+        <div class="hub">
+          <div class="hub-core">
+            <div class="hc-t">SAP S/4HANA</div>
+            <div class="hc-s">System of Record</div>
+          </div>
+          <div class="satellites">
+            <div class="sat tl">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/></svg>
+              <span>Sales</span>
+            </div>
+            <div class="sat tr">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3 3 0 0 1 0 6M17 20a6 6 0 0 0-3-5"/></svg>
+              <span>Customers</span>
+            </div>
+            <div class="sat bl">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+              <span>Finance</span>
+            </div>
+            <div class="sat br">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+              <span>Operations</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">SAP is the system of record for core business operations.</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 2 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">The challenge</div>
+      <h1 class="title">SAP Has the Data. We Need to Unlock Its Value.</h1>
+      <div class="body" style="flex-direction:column;justify-content:center;">
+        <div class="split">
+          <div class="col dark">
+            <div class="col-h">SAP S/4HANA</div>
+            <div class="col-sub">What we have</div>
+            <ul>
+              <li>Operational data</li>
+              <li>Business transactions</li>
+              <li>The system of record</li>
+            </ul>
+          </div>
+          <div class="vs"><span>vs</span></div>
+          <div class="col soft">
+            <div class="col-h">The Business Need</div>
+            <div class="col-sub">What we want</div>
+            <ul>
+              <li>Analytics</li>
+              <li>Historical insights</li>
+              <li>Multiple data sources</li>
+              <li>AI / ML</li>
+              <li>Faster access to trusted data</li>
+            </ul>
+          </div>
+        </div>
+        <div class="banner">We are not replacing SAP — <em>we are extending it with a data platform.</em></div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">The value is locked inside SAP. Our job is to unlock it.</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 3 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">Why a data lakehouse</div>
+      <h1 class="title">Why Do We Need a Data Lakehouse?</h1>
+      <div class="body">
+        <div class="two">
+          <div class="vflow">
+            <div class="node"><div class="nt">SAP S/4HANA</div><div class="ns">The business runs here</div></div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="node solid"><div class="nt">AWS Data Lakehouse</div><div class="ns">One data foundation</div></div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="node"><div class="nt">Analytics + AI</div><div class="ns">Understand &amp; innovate</div></div>
+          </div>
+          <div class="benefits">
+            <div class="benefit"><div class="badge"><svg class="ico sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div><div class="bt">One data foundation</div></div>
+            <div class="benefit"><div class="badge"><svg class="ico sm" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/></svg></div><div class="bt">SAP + other enterprise data</div></div>
+            <div class="benefit"><div class="badge"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="bt">Historical &amp; scalable analytics</div></div>
+            <div class="benefit"><div class="badge"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg></div><div class="bt">A foundation for AI</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">SAP runs the business. <em>The Lakehouse helps us understand and innovate on it.</em></div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 4 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">The idea, simply</div>
+      <h1 class="title">Data Lake vs. Data Lakehouse</h1>
+      <div class="body" style="flex-direction:column;justify-content:center;gap:2.6cqh;">
+        <div class="cmp">
+          <div class="card">
+            <div class="cap"><div class="tag">Data Lake</div><div class="cbig">Store Data</div></div>
+            <ul>
+              <li><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Raw data</li>
+              <li><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Flexible formats</li>
+              <li><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Scalable storage</li>
+              <li><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Mainly about storing data</li>
+            </ul>
+          </div>
+          <div class="card hero">
+            <div class="cap"><div class="tag">Data Lakehouse</div><div class="cbig">Store + Organize + Use</div></div>
+            <ul>
+              <li><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Structured &amp; trusted data</li>
+              <li><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Analytics-ready</li>
+              <li><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>AI / ML-ready</li>
+              <li><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Lake flexibility + warehouse power</li>
+            </ul>
+          </div>
+        </div>
+        <div class="strip">Lakehouse <b>=</b> One Data Foundation for Analytics &amp; AI</div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">A Lakehouse doesn't just store data — it makes it usable.</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 5 — HERO ===================== -->
+    <section class="slide">
+      <div class="eyebrow">What are we building</div>
+      <h1 class="title" style="margin-bottom:.4cqh;">What Are We Building?</h1>
+      <div class="body" style="justify-content:center;">
+        <div class="arch">
+          <div class="node solid"><div class="nt">SAP S/4HANA</div><div class="ns">System of Record</div></div>
+          <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="node" style="width:24cqw;"><div class="nt">Data Ingestion</div></div>
+          <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="lakebox">
+            <div class="lh">AWS Data Lakehouse</div>
+            <div class="medallion">
+              <div class="med"><div class="mt">Bronze</div><div class="ms">Raw</div></div>
+              <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+              <div class="med"><div class="mt">Silver</div><div class="ms">Trusted</div></div>
+              <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+              <div class="med"><div class="mt">Gold</div><div class="ms">Business-ready</div></div>
+            </div>
+            <div class="svc">
+              <span class="chip">Amazon S3</span><span class="chip">AWS Glue</span><span class="chip">Apache Iceberg</span>
+            </div>
+          </div>
+          <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="node" style="width:26cqw;"><div class="nt">Analytics &amp; AI</div></div>
+          <div class="svc-under">
+            <span class="chip">Amazon Athena</span><span class="chip">Amazon QuickSight</span><span class="chip">Amazon Bedrock</span>
+          </div>
+        </div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">SAP → Lakehouse → Business Value. <em>One trusted data foundation for the business.</em></div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 6 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">How the data moves</div>
+      <h1 class="title">From SAP Data to Business-Ready Data</h1>
+      <div class="body" style="align-items:center;">
+        <div class="steps">
+          <div class="step">
+            <div class="num">01</div>
+            <div class="sico"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+            <div class="st">Extract</div>
+            <div class="sd">Bring the required data from SAP.</div>
+          </div>
+          <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="step">
+            <div class="num">02</div>
+            <div class="sico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg></div>
+            <div class="st">Organize</div>
+            <div class="sd">Store, clean and structure the data in the Lakehouse.</div>
+          </div>
+          <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="step">
+            <div class="num">03</div>
+            <div class="sico"><svg viewBox="0 0 24 24"><path d="M3 13a9 9 0 0 1 18 0"/><circle cx="12" cy="13" r="2.5"/><path d="M12 3v2M4 6l1.5 1.5M20 6l-1.5 1.5"/></svg></div>
+            <div class="st">Consume</div>
+            <div class="sd">Make trusted data available for Analytics and AI.</div>
+          </div>
+        </div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">Three simple moves: <em>Extract → Organize → Consume.</em></div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 7 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">How value is created</div>
+      <h1 class="title">From Raw Data to Business Value</h1>
+      <div class="body" style="flex-direction:column;justify-content:center;">
+        <div class="med-flow">
+          <div class="mcard b"><div class="mlabel">Bronze</div><div class="mbig">Raw Data</div><div class="mdesc">Keep the original data</div></div>
+          <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="mcard s"><div class="mlabel">Silver</div><div class="mbig">Trusted Data</div><div class="mdesc">Clean and organize</div></div>
+          <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="mcard g"><div class="mlabel">Gold</div><div class="mbig">Business-Ready</div><div class="mdesc">Ready for Analytics &amp; AI</div></div>
+        </div>
+        <div class="strip">Raw <b>→</b> Trusted <b>→</b> Business Value</div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">Every layer adds trust — until the data is ready to drive decisions.</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 8 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">The end state</div>
+      <h1 class="title">What Do We Get in the End?</h1>
+      <div class="body">
+        <div class="end">
+          <div class="platform">
+            <div class="pt">The Outcome</div>
+            <div class="pb">Enterprise Data Platform</div>
+            <div class="caps">
+              <div class="cap-pill">Analytics</div>
+              <div class="cap-pill">Dashboards</div>
+              <div class="cap-pill">Business Insights</div>
+              <div class="cap-pill">AI / ML</div>
+              <div class="cap-pill">Cross-Source Analysis</div>
+              <div class="cap-pill">Data Products</div>
+            </div>
+          </div>
+          <div class="vflow">
+            <div class="node"><div class="nt" style="font-size:1.45cqw;">SAP + Other Enterprise Sources</div></div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="node"><div class="nt" style="font-size:1.45cqw;">AWS Data Lakehouse</div></div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="node"><div class="nt" style="font-size:1.45cqw;">Trusted Enterprise Data</div></div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="node solid"><div class="nt" style="font-size:1.45cqw;">Analytics + AI + Insights</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">One trusted data foundation for the business.</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 9 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">So, what changes</div>
+      <h1 class="title">So, What Changes?</h1>
+      <div class="body" style="flex-direction:column;justify-content:center;">
+        <div class="split">
+          <div class="col soft">
+            <div class="col-sub">Today</div>
+            <ul>
+              <li>SAP data</li>
+              <li>Individual reports</li>
+              <li>Separate analysis</li>
+              <li>Limited reuse</li>
+            </ul>
+          </div>
+          <div class="vs"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1.8cqw;height:1.8cqw;transform:rotate(-90deg);"><path d="M6 9l6 6 6-6"/></svg></span></div>
+          <div class="col dark">
+            <div class="col-sub">Future</div>
+            <ul>
+              <li>SAP + other sources</li>
+              <li>AWS Data Lakehouse</li>
+              <li>One trusted data foundation</li>
+              <li>Analytics + AI</li>
+            </ul>
+          </div>
+        </div>
+        <div class="banner">From Data Access <em>&nbsp;→&nbsp;</em> To Data Intelligence</div>
+      </div>
+      <div class="takeaway">
+        <div class="k">Takeaway</div>
+        <div class="v">We move from scattered reports to shared intelligence.</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 10 ===================== -->
+    <section class="slide">
+      <div class="eyebrow">The big picture</div>
+      <h1 class="title" style="margin-bottom:.4cqh;">The Big Picture</h1>
+      <div class="body" style="justify-content:center;">
+        <div class="bp">
+          <div class="bp-row">
+            <div class="bp-card"><div class="bt">SAP S/4HANA</div><div class="bs">Run the Business</div></div>
+            <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="bp-card"><div class="bt">AWS Data Lakehouse</div><div class="bs">Unify &amp; Prepare the Data</div></div>
+            <div class="chev h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="bp-card solid"><div class="bt">Analytics + AI</div><div class="bs">Understand, Predict &amp; Innovate</div></div>
+          </div>
+          <div class="quote">We are not replacing SAP.<br><em>We are unlocking the value of the data inside it.</em></div>
+          <div class="signoff">From SAP Data → To Enterprise Intelligence</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== APPENDIX ===================== -->
+    <section class="slide appendix">
+      <div class="eyebrow">Appendix — technical reference</div>
+      <h1 class="title">Detailed Solution Architecture</h1>
+      <div class="body" style="flex-direction:column;">
+        <div class="layers">
+          <div class="layer">
+            <div class="lh2">Sources</div>
+            <div class="box nv">SAP S/4HANA<span class="sub">System of record</span></div>
+            <div class="box">CRM / SaaS</div>
+            <div class="box">Automobile</div>
+            <div class="box">Spreadsheets / SFTP</div>
+          </div>
+          <div class="layer">
+            <div class="lh2">Ingestion</div>
+            <div class="box">Amazon AppFlow</div>
+            <div class="box">AWS DMS</div>
+            <div class="box">AWS Transfer Family</div>
+          </div>
+          <div class="layer">
+            <div class="lh2">Lakehouse Storage · Amazon S3</div>
+            <div class="box" style="border-top:4px solid var(--bronze);">Bronze<span class="sub">Raw</span></div>
+            <div class="box" style="border-top:4px solid var(--silver);">Silver<span class="sub">Trusted</span></div>
+            <div class="box" style="border-top:4px solid var(--gold);">Gold<span class="sub">Business-ready</span></div>
+          </div>
+          <div class="layer">
+            <div class="lh2">Process &amp; Govern</div>
+            <div class="box nv">AWS Glue<span class="sub">ETL · Apache Iceberg</span></div>
+            <div class="box">Glue Data Catalog</div>
+            <div class="box">Glue Data Quality</div>
+            <div class="box">AWS Lake Formation</div>
+            <div class="box">Reconciliation</div>
+          </div>
+          <div class="layer">
+            <div class="lh2">Consume</div>
+            <div class="box">Amazon Athena</div>
+            <div class="box">Amazon QuickSight</div>
+            <div class="box nv">Amazon Bedrock<span class="sub">AI / ML</span></div>
+          </div>
+        </div>
+        <div class="gov">
+          <span class="glab">Security · Ops · Governance</span>
+          <span class="gchip">IAM</span><span class="gchip">KMS</span><span class="gchip">Secrets Manager</span>
+          <span class="gchip">VPC Endpoint</span><span class="gchip">CloudTrail</span>
+          <span class="gchip">CloudWatch</span><span class="gchip">SNS</span>
+        </div>
+        <div class="note">Reference only — the main story uses the simplified architecture on “What Are We Building?”. This slide supports technical Q&amp;A.</div>
+      </div>
+    </section>
+
+    <!-- chrome -->
+    <div class="brandmark">SAP → Enterprise Intelligence</div>
+    <div class="pager"><b id="pgCur">01</b> / <span id="pgTot">12</span></div>
+  </div>
+</div>
+
+<div class="nav-ui">
+  <button id="prev" aria-label="Previous slide">‹</button>
+  <div class="dots" id="dots"></div>
+  <span class="count" id="count">1 / 12</span>
+  <button id="next" aria-label="Next slide">›</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let cur = 0;
+  const dotsWrap = document.getElementById('dots');
+  const progress = document.getElementById('progress');
+  const count = document.getElementById('count');
+  const pgCur = document.getElementById('pgCur');
+  const pgTot = document.getElementById('pgTot');
+  pgTot.textContent = String(total).padStart(2,'0');
+
+  slides.forEach((_,i)=>{
+    const d=document.createElement('button');
+    d.className='dot'+(i===0?' on':'')+(i===total-1?' sep':'');
+    d.setAttribute('aria-label','Go to slide '+(i+1));
+    d.addEventListener('click',()=>go(i));
+    dotsWrap.appendChild(d);
+  });
+  const dots=Array.from(dotsWrap.children);
+
+  function go(n){
+    n=Math.max(0,Math.min(total-1,n));
+    slides[cur].classList.remove('active');
+    dots[cur].classList.remove('on');
+    cur=n;
+    slides[cur].classList.add('active');
+    dots[cur].classList.add('on');
+    progress.style.width=((cur)/(total-1)*100)+'%';
+    count.textContent=(cur+1)+' / '+total;
+    pgCur.textContent=String(cur+1).padStart(2,'0');
+  }
+  function next(){go(cur+1);}
+  function prev(){go(cur-1);}
+
+  document.getElementById('next').addEventListener('click',next);
+  document.getElementById('prev').addEventListener('click',prev);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();next();}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(total-1);}
+    else if(e.key.toLowerCase()==='f'){const el=document.documentElement;if(!document.fullscreenElement){el.requestFullscreen&&el.requestFullscreen();}else{document.exitFullscreen&&document.exitFullscreen();}}
+  });
+  progress.style.width='0%';
+</script>
